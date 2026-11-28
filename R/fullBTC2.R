@@ -38,7 +38,7 @@ fullBTC2 <- function(rev = numeric_version("0"), projectName = "BTC2", model = "
     ncdf4::ncatt_put(nc, 0, "scenario", scenario)
     ncdf4::ncatt_put(nc, 0, "institution", "PIK")
     ncdf4::ncatt_put(nc, 0, "contact",
-                     "F. Humpenöder, humpenoeder@pik-potsdam.de; P. v. Jeetze, vjeetze@pik-potsdam.de")
+                     "F. Humpen\u00f6der, humpenoeder@pik-potsdam.de; P. v. Jeetze, vjeetze@pik-potsdam.de")
     ncdf4::ncatt_put(nc, 0, "history", date())
     ncdf4::nc_close(nc)
   }

@@ -85,7 +85,7 @@ calcLandReportBtC2 <- function(input = "magpie", startYear = 2020, fate = FALSE)
 
   # Places the reconverted managed forest of each cluster (cluster x years) in its grid cells, in proportion to
   # the free secondary forest of the grid cells (grid cells x years). Area placed is kept as far as the grid
-  # cell keeps the free secondary forest (class 8 does not decrease); only the rest is placed anew.
+  # cell keeps the free secondary forest; only the rest is placed anew.
   .placeForest <- function(forestLr, freeHr, cellCluster) {
     out <- freeHr * 0
     placed <- as.vector(freeHr[, 1, ]) * 0
