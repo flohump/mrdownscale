@@ -28,27 +28,27 @@
 fullBTC2 <- function(rev = numeric_version("0"), projectName = "BTC2", model = "MAgPIE", runNr = "run1",
                      logFile = "consistencyCheck_BtC2.log") {
   # Writes a NetCDF file of variables on the 0.5 degree grid with the global attributes of the protocol;
-  # fill(nc, var) writes the values of var.
+  # fill(ncFile, var) writes the values of var.
   .writeNC <- function(name, vars, fill) {
-    nc <- ncdf4::nc_create(paste0(name, ".nc"), vars, force_v4 = TRUE)
+    ncFile <- ncdf4::nc_create(paste0(name, ".nc"), vars, force_v4 = TRUE)
     for (v in vars) {
-      fill(nc, v)
+      fill(ncFile, v)
     }
-    ncdf4::ncatt_put(nc, 0, "title", name)
-    ncdf4::ncatt_put(nc, 0, "scenario", scenario)
-    ncdf4::ncatt_put(nc, 0, "institution", "PIK")
-    ncdf4::ncatt_put(nc, 0, "contact",
+    ncdf4::ncatt_put(ncFile, 0, "title", name)
+    ncdf4::ncatt_put(ncFile, 0, "scenario", scenario)
+    ncdf4::ncatt_put(ncFile, 0, "institution", "PIK")
+    ncdf4::ncatt_put(ncFile, 0, "contact",
                      "F. Humpen\u00f6der, humpenoeder@pik-potsdam.de; P. v. Jeetze, vjeetze@pik-potsdam.de")
-    ncdf4::ncatt_put(nc, 0, "history", date())
-    ncdf4::nc_close(nc)
+    ncdf4::ncatt_put(ncFile, 0, "history", date())
+    ncdf4::nc_close(ncFile)
   }
 
   # Values by grid cell (rows) as array on the grid, the other dimensions as given.
   .toGrid <- function(x, dims) {
-    n <- prod(dims)
-    out <- array(NA_real_, c(length(lon), length(lat), n))
-    x <- matrix(x, ncol = n)
-    for (k in seq_len(n)) {
+    layers <- prod(dims)
+    out <- array(NA_real_, c(length(lon), length(lat), layers))
+    x <- matrix(x, ncol = layers)
+    for (k in seq_len(layers)) {
       out[cbind(index, k)] <- x[, k]
     }
     dim(out) <- c(length(lon), length(lat), dims)
@@ -88,8 +88,8 @@ fullBTC2 <- function(rev = numeric_version("0"), projectName = "BTC2", model = "
   areaVar <- ncdf4::ncvar_def("pixel_area", units = "million ha", longname = "total area of pixel",
                               dim = list(dimLon, dimLat), missval = NaN, prec = "double", compression = 9)
   .fill <- function(values) {
-    return(function(nc, v) {
-      ncdf4::ncvar_put(nc, v, if (v$name == "pixel_area") .toGrid(pixelArea, 1)[, , 1] else values[[v$name]])
+    return(function(ncFile, v) {
+      ncdf4::ncvar_put(ncFile, v, if (v$name == "pixel_area") .toGrid(pixelArea, 1)[, , 1] else values[[v$name]])
     })
   }
 
@@ -115,9 +115,9 @@ fullBTC2 <- function(rev = numeric_version("0"), projectName = "BTC2", model = "
                               dim = list(dimLon, dimLat, dimTime, .dimClass(ageClasses), dimConv), missval = NaN,
                               prec = "float", compression = 9)
   # one class at a time (the whole grid would take about 8 GB); single precision halves the file
-  .fillFraction <- function(nc, v) {
+  .fillFraction <- function(ncFile, v) {
     if (v$name == "pixel_area") {
-      return(.fill(NULL)(nc, v))
+      return(.fill(NULL)(ncFile, v))
     }
     for (k in seq_along(ageClasses)) {
       area <- as.array(landHr[, , ageClasses[k]])[, , 1]
@@ -132,7 +132,7 @@ fullBTC2 <- function(rev = numeric_version("0"), projectName = "BTC2", model = "
         cohorts[, i - 1] <- cohorts[, i - 1] + pmax(area[, i] - before, 0)
         frac[, i, ] <- pmax(cohorts, 0) / pixelArea
       }
-      ncdf4::ncvar_put(nc, v, .toGrid(frac, dim(frac)[2:3]), start = c(1, 1, 1, k, 1),
+      ncdf4::ncvar_put(ncFile, v, .toGrid(frac, dim(frac)[2:3]), start = c(1, 1, 1, k, 1),
                        count = c(-1, -1, -1, 1, -1))
     }
   }
