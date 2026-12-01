@@ -156,16 +156,26 @@ readMagpieFulldataGdx <- function(subtype) {
 
 # Reconversion of module 22 by cluster. reconversionForest: secondary forest protected as reconverted managed
 # forest (p22_reconv_forest; in runs before that output target minus shortfall). reconversionAg: agricultural
-# land to be reconverted, target plus target moved from other clusters (the latter at its final value).
+# land to be reconverted incl. targets moved between clusters (p22_reconv_ag; in runs before that at final values).
 .reconversion <- function(gdx, clusters, subtype) {
   target <- gdx2::readGDX(gdx, "i22_reconv_target", react = "silent")
   if (is.null(target)) {
     return(new.magpie(clusters, gdx2::readGDX(gdx, "t"), NULL, fill = 0))
   }
   if (subtype == "reconversionAg") {
-    x <- collapseDim(target[, , "ag"], dim = 3)
-    add <- gdx2::readGDX(gdx, "p22_reconv_ag_add", react = "silent")
-    return(if (is.null(add)) x else x + as.vector(add[getCells(x), , ]))
+    x <- gdx2::readGDX(gdx, "p22_reconv_ag", react = "silent")
+    if (is.null(x)) {
+      x <- collapseDim(target[, , "ag"], dim = 3)
+      .final <- function(name) {
+        value <- gdx2::readGDX(gdx, name, react = "silent")
+        if (is.null(value)) {
+          return(0)
+        }
+        return(as.vector(value[getCells(x), , ]))
+      }
+      x <- x + .final("p22_reconv_ag_add") - .final("p22_reconv_ag_moved")
+    }
+    return(x)
   }
   x <- gdx2::readGDX(gdx, "p22_reconv_forest", react = "silent")
   if (is.null(x)) {
