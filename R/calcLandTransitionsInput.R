@@ -149,8 +149,8 @@ calcLandTransitionsInput <- function(input) {
     }
 
     # land reduction on drained peat in proportion to the drained peat of the grid cells (peatland realisation
-    # v2), from the initial grid cell peat by category; categories without data start at 0
-    if (cfg$gms$peatland == "v2") {
+    # ipcc2013, formerly v2), from the initial grid cell peat by category; categories without data start at 0
+    if (cfg$gms$peatland %in% c("v2", "ipcc2013")) {
       peatlandLr <- readSource("MagpieFulldataGdx", subtype = "peatland")
       peatlandStartHr <- readSource("MagpieRunFiles", subtype = "peatland")
       stopifnot("peatland data lack grid cells of the start map" = all(cells %in% getCells(peatlandStartHr)))
