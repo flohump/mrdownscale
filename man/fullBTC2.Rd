@@ -40,6 +40,8 @@ leaves all periods in proportion. Area of the first year has no period;
 \code{LC_area_share_forest} and \code{LC_area_share_nonforest} (\code{calcLandReportBtC2} with
 \code{fate = TRUE}).
 }
+\code{<projectName>-<scenario>-rehab-<model>-<runNr>.mif}: rehabilitated cropland (class rehab_crop) and its
+bioenergy part (million ha) by region of the run and World, as variables of the aggregated reporting.
 The scenario is the run title without the flag and without underscores (BTC2v12_INT_26: INT26).
 }
 \seealso{

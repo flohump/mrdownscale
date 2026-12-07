@@ -36,18 +36,21 @@
 #' Rehabilitated cropland and grassland (rehab_crop, rehab_grass), in runs with reconversion targets and the
 #' file of the rehabilitation targets (\code{rehab_target_0.5.mz}): the grid cell targets along the time path
 #' of the reconversion targets (\code{s22_reconv_start}, \code{s22_reconv_year1}, \code{s22_reconv_year2}),
-#' at most the cropland_other and grassland of the grid cell, split between them by their area. Target area
-#' above that goes to the remaining cropland_other and grassland of the region, in proportion to their area.
-#' Area placed stays where the grid cell keeps cropland_other and grassland.
+#' at most the cropland (cropland_other, cropland_2Gbioen) and grassland of the grid cell, split between them by
+#' their area; rehab_crop includes the rehabilitated bioenergy cropland. Target area above that goes to the
+#' remaining cropland and grassland of the region, in proportion to their area. Area placed stays where the grid
+#' cell keeps cropland and grassland.
 #'
 #' @param input name of an input dataset, currently only "magpie"
 #' @param startYear last year before the history classes start
 #' @param fate FALSE: the classes; TRUE: recon_abn_crop and recon_abn_grass split into forest (young secondary
 #' forest of other land and secondary forest) and nonforest (other natural land)
+#' @param rehabBioenergy TRUE (and fate FALSE): instead of the classes, the rehabilitated bioenergy cropland (part
+#' of rehab_crop)
 #' @return land by grid cell and class (Mha) in the years of the input
 #' @author Patrick v. Jeetze, Florian Humpenoeder
 #' @seealso \code{\link{fullBTC2}}, \code{\link{toolGriddedLandOrigin}}
-calcLandReportBtC2 <- function(input = "magpie", startYear = 2020, fate = FALSE) {
+calcLandReportBtC2 <- function(input = "magpie", startYear = 2020, fate = FALSE, rehabBioenergy = FALSE) {
   # Land report of the run in one of the MAgPIE formats, with the arguments of fullDOWNSCALEDMAGPIE (same cache).
   .report <- function(outputFormat) {
     x <- calcOutput("LandReport", outputFormat = outputFormat, input = input, harmonizationPeriod = c(2015, 2050),
@@ -257,14 +260,15 @@ calcLandReportBtC2 <- function(input = "magpie", startYear = 2020, fate = FALSE)
   }
 
   # rehabilitated cropland and grassland on the grid cell targets, linear between the milestones
-  rehabHr <- setNames(stateHr[, , c("cropland_other", "grassland")] * 0, c("rehab_crop", "rehab_grass"))
+  rehabSources <- c("cropland_other", "cropland_2Gbioen", "grassland")
+  rehabHr <- stateHr[, , rehabSources] * 0
   if (reconversion && "rehabTarget" %in% readSource("MagpieRunFiles", subtype = "available")) {
     targetHr <- readSource("MagpieRunFiles", subtype = "rehabTarget")[getCells(landHr), , ]
     milestones <- as.numeric(cfg$gms[c("s22_reconv_start", "s22_reconv_year1", "s22_reconv_year2")])
     yearsInt <- getYears(landHr, as.integer = TRUE)
     fader1 <- pmin(pmax((yearsInt - milestones[1]) / (milestones[2] - milestones[1]), 0), 1)
     fader2 <- pmin(pmax((yearsInt - milestones[2]) / (milestones[3] - milestones[2]), 0), 1)
-    agHr <- dimSums(stateHr[, , c("cropland_other", "grassland")], dim = 3)
+    agHr <- dimSums(stateHr[, , rehabSources], dim = 3)
     cellRegion <- mapping[["region"]][match(getCells(landHr), mapping[["cell"]])]
     stopifnot(!anyNA(cellRegion))
     .regionSum <- function(x) tapply(x, cellRegion, sum)[cellRegion]
@@ -284,23 +288,29 @@ calcLandReportBtC2 <- function(input = "magpie", startYear = 2020, fate = FALSE)
       rest <- agArea - rehab
       restRegion <- .regionSum(rest)
       rehab <- rehab + rest * pmin(short / replace(restRegion, restRegion <= 0, 1), 1)
-      rehabHr[, i, ] <- setNames(stateHr[, i, c("cropland_other", "grassland")], c("rehab_crop", "rehab_grass")) *
-        as.vector(rehab / replace(agArea, agArea <= 0, 1))
+      rehabHr[, i, ] <- stateHr[, i, rehabSources] * as.vector(rehab / replace(agArea, agArea <= 0, 1))
     }
-    stateHr[, , c("cropland_other", "grassland")] <- stateHr[, , c("cropland_other", "grassland")] -
-      setNames(rehabHr, c("cropland_other", "grassland"))
+    stateHr[, , rehabSources] <- stateHr[, , rehabSources] - rehabHr
     missingRehab <- dimSums(targetHr[, , "rehab.m2"], dim = c(1, 3)) - max(dimSums(rehabHr, dim = c(1, 3)))
     if (missingRehab > 1e-6) {
       toolStatusMessage("warn", paste0("Rehabilitation target above the cropland and grassland of the ",
                                        "regions, up to ", signif(missingRehab, 3), " Mha"))
     }
   }
+  rehabBioenergyHr <- setNames(rehabHr[, , "cropland_2Gbioen"], "rehab_crop_2Gbioen")
+  rehabHr <- mbind(setNames(dimSums(rehabHr[, , c("cropland_other", "cropland_2Gbioen")], dim = 3), "rehab_crop"),
+                   setNames(rehabHr[, , "grassland"], "rehab_grass"))
   x <- mbind(stateHr[, , setdiff(stateClasses, "built_up")], recoveringHr, rehabHr, otherHr,
              stateHr[, , "built_up"])
   getSets(x, fulldim = FALSE) <- c("x.y.iso", "year", "class")
   toolExpectLessDiff(dimSums(x, dim = 3), dimSums(landHr, dim = 3), 1e-6,
                      "The classes cover all land of the grid cells")
   toolExpectTrue(min(x) >= -1e-6, "No class has negative area")
+  if (rehabBioenergy) {
+    getSets(rehabBioenergyHr, fulldim = FALSE) <- c("x.y.iso", "year", "class")
+    return(list(x = rehabBioenergyHr, isocountries = FALSE, unit = "Mha", cache = FALSE,
+                description = "Rehabilitated bioenergy cropland by grid cell"))
+  }
   return(list(x = x, isocountries = FALSE, unit = "Mha", cache = FALSE,
               description = "MAgPIE land by grid cell in the land classes of Bending the Curve 2.0"))
 }

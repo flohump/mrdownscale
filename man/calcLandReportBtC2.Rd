@@ -4,7 +4,12 @@
 \alias{calcLandReportBtC2}
 \title{calcLandReportBtC2}
 \usage{
-calcLandReportBtC2(input = "magpie", startYear = 2020, fate = FALSE)
+calcLandReportBtC2(
+  input = "magpie",
+  startYear = 2020,
+  fate = FALSE,
+  rehabBioenergy = FALSE
+)
 }
 \arguments{
 \item{input}{name of an input dataset, currently only "magpie"}
@@ -13,6 +18,9 @@ calcLandReportBtC2(input = "magpie", startYear = 2020, fate = FALSE)
 
 \item{fate}{FALSE: the classes; TRUE: recon_abn_crop and recon_abn_grass split into forest (young secondary
 forest of other land and secondary forest) and nonforest (other natural land)}
+
+\item{rehabBioenergy}{TRUE (and fate FALSE): instead of the classes, the rehabilitated bioenergy cropland (part
+of rehab_crop)}
 }
 \value{
 land by grid cell and class (Mha) in the years of the input
@@ -54,9 +62,10 @@ all land from cropland and pasture) only after all other area of the type in the
 Rehabilitated cropland and grassland (rehab_crop, rehab_grass), in runs with reconversion targets and the
 file of the rehabilitation targets (\code{rehab_target_0.5.mz}): the grid cell targets along the time path
 of the reconversion targets (\code{s22_reconv_start}, \code{s22_reconv_year1}, \code{s22_reconv_year2}),
-at most the cropland_other and grassland of the grid cell, split between them by their area. Target area
-above that goes to the remaining cropland_other and grassland of the region, in proportion to their area.
-Area placed stays where the grid cell keeps cropland_other and grassland.
+at most the cropland (cropland_other, cropland_2Gbioen) and grassland of the grid cell, split between them by
+their area; rehab_crop includes the rehabilitated bioenergy cropland. Target area above that goes to the
+remaining cropland and grassland of the region, in proportion to their area. Area placed stays where the grid
+cell keeps cropland and grassland.
 }
 \seealso{
 \code{\link{fullBTC2}}, \code{\link{toolGriddedLandOrigin}}

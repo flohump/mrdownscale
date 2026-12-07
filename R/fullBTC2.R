@@ -16,6 +16,8 @@
 #'   \code{LC_area_share_forest} and \code{LC_area_share_nonforest} (\code{calcLandReportBtC2} with
 #'   \code{fate = TRUE}).
 #' }
+#' \code{<projectName>-<scenario>-rehab-<model>-<runNr>.mif}: rehabilitated cropland (class rehab_crop) and its
+#' bioenergy part (million ha) by region of the run and World, as variables of the aggregated reporting.
 #' The scenario is the run title without the flag and without underscores (BTC2v12_INT_26: INT26).
 #'
 #' @param rev revision number of the data. If not provided the current date will be used instead.
@@ -58,6 +60,7 @@ fullBTC2 <- function(rev = numeric_version("0"), projectName = "BTC2", model = "
   landHr <- calcOutput("LandReportBtC2", input = "magpie", aggregate = FALSE)
   write.magpie(landHr, "cell.land_btc2_0.5.mz", comment = "unit: Mha per grid-cell")
   fateHr <- calcOutput("LandReportBtC2", input = "magpie", fate = TRUE, aggregate = FALSE)
+  rehabBioenergyHr <- calcOutput("LandReportBtC2", input = "magpie", rehabBioenergy = TRUE, aggregate = FALSE)
 
   cfg <- readSource("MagpieRunFiles", subtype = "config")
   scenario <- sub(paste0("^", cfg$info$flag, "_"), "", cfg$title)
@@ -153,6 +156,16 @@ fullBTC2 <- function(rev = numeric_version("0"), projectName = "BTC2", model = "
   names(fateValues) <- paste0("LC_area_share_", names(fateValues))
   .writeNC(paste(stem, "fate-aband-recon", model, runNr, sep = "-"), c(fateVars, list(areaVar)),
            .fill(fateValues))
+
+  # rehabilitated cropland by region and World
+  rehabHr <- mbind(setNames(landHr[, , "rehab_crop"], "Land Cover|Cropland|Rehabilitated (million ha)"),
+                   setNames(rehabBioenergyHr, "Land Cover|Cropland|Energy Crops|Rehabilitated (million ha)"))
+  mapping <- readSource("MagpieFulldataGdx", subtype = "clustermap")
+  rehabRegion <- toolAggregate(rehabHr, mapping, from = "cell", to = "region")
+  rehabWorld <- dimSums(rehabRegion, dim = 1)
+  getItems(rehabWorld, dim = 1) <- "World"
+  write.report(mbind(rehabRegion, rehabWorld), paste0(paste(stem, "rehab", model, runNr, sep = "-"), ".mif"),
+               model = model, scenario = scenario)
 
   toolWriteMadratLog(logPath = logFile)
 }
