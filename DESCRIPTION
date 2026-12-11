@@ -26,7 +26,7 @@ Imports:
     gdx2,
     gms,
     luscale (>= 3.1.4),
-    magpie4 (>= 2.89.0.9001),
+    magpie4 (>= 2.91.2.9001),
     mip,
     ncdf4,
     parallel,
@@ -36,7 +36,7 @@ Imports:
     utils,
     withr
 Remotes:
-    flohump/magpie4@btc2
+    flohump/magpie4@btc2-291
 LinkingTo:
     Rcpp
 Suggests:
