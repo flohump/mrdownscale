@@ -42,7 +42,8 @@ the periods of their sum, split by their area;
 \code{fate = TRUE}).
 }
 \code{<projectName>-<scenario>-rehab-<model>-<runNr>.mif}: rehabilitated cropland (class rehab_crop) and its
-bioenergy part (million ha) by region of the run and World, as variables of the aggregated reporting.
+bioenergy part, rehabilitated grassland (rehab_grass) and the non-forest part of classes 6 and 7 (million ha)
+by region of the run and World, as variables of the aggregated reporting.
 The scenario is the run title without the flag and without underscores (BTC2v12_INT_26: INT26).
 }
 \seealso{

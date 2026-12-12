@@ -18,7 +18,8 @@
 #'   \code{fate = TRUE}).
 #' }
 #' \code{<projectName>-<scenario>-rehab-<model>-<runNr>.mif}: rehabilitated cropland (class rehab_crop) and its
-#' bioenergy part (million ha) by region of the run and World, as variables of the aggregated reporting.
+#' bioenergy part, rehabilitated grassland (rehab_grass) and the non-forest part of classes 6 and 7 (million ha)
+#' by region of the run and World, as variables of the aggregated reporting.
 #' The scenario is the run title without the flag and without underscores (BTC2v12_INT_26: INT26).
 #'
 #' @param rev revision number of the data. If not provided the current date will be used instead.
@@ -162,9 +163,12 @@ fullBTC2 <- function(rev = numeric_version("0"), projectName = "BTC2", model = "
   .writeNC(paste(stem, "fate-aband-recon", model, runNr, sep = "-"), c(fateVars, list(areaVar)),
            .fill(fateValues))
 
-  # rehabilitated cropland by region and World
+  # rehabilitated cropland and grassland, and non-forest of classes 6 and 7, by region and World
   rehabHr <- mbind(setNames(landHr[, , "rehab_crop"], "Land Cover|Cropland|Rehabilitated (million ha)"),
-                   setNames(rehabBioenergyHr, "Land Cover|Cropland|Energy Crops|Rehabilitated (million ha)"))
+                   setNames(rehabBioenergyHr, "Land Cover|Cropland|Energy Crops|Rehabilitated (million ha)"),
+                   setNames(landHr[, , "rehab_grass"], "Land Cover|Pasture|Rehabilitated (million ha)"),
+                   setNames(dimSums(fateHr[, , "nonforest"], dim = 3),
+                            "Land Cover|Other Natural|Reconverted and Abandoned (million ha)"))
   mapping <- readSource("MagpieFulldataGdx", subtype = "clustermap")
   rehabRegion <- toolAggregate(rehabHr, mapping, from = "cell", to = "region")
   rehabWorld <- dimSums(rehabRegion, dim = 1)
