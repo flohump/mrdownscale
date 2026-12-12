@@ -24,9 +24,8 @@
 #'
 #' Reconverted managed forest (recon_forest): secondary forest protected from harvest by the reconversion
 #' targets of the run (\code{p22_reconv_forest}), placed in the grid cells of each cluster in proportion to
-#' the secondary forest that is not recovering land; placed area is kept where the grid cell keeps it. Where
-#' that is short, the rest goes to secondary forest from cropland and pasture beyond the cluster's
-#' reconversion target of agricultural land.
+#' the secondary forest that is not recovering land; placed area is kept where the grid cell keeps it.
+#' Recovering cropland and pasture stay in their classes (6 and 7).
 #'
 #' Restoration of the optimisation (the lower bounds \code{p35_land_restoration}): in each cluster the bound
 #' as share of the transitions into the restored type in the optimisation stage; the transitions of each
@@ -211,30 +210,14 @@ calcLandReportBtC2 <- function(input = "magpie", startYear = 2020, fate = FALSE,
   placedHr <- .placeForest(forestLr[unique(cellCluster), years, ], freeHr, cellCluster)
   recoveringHr[, , "recon_forest"] <- recoveringHr[, , "recon_forest"] + placedHr
   stateHr[, , "nat_regen_forest"] <- stateHr[, , "nat_regen_forest"] - placedHr
-  # the rest on secondary forest from cropland and pasture beyond the reconversion target of the cluster
   agClasses <- c("recon_abn_crop", "recon_abn_grass")
-  abnSecdHr <- mbind(lapply(agClasses, function(class) {
-    setNames(.origins(originHr, "secdforest", originsOf[[class]]), class)
-  }))
   .toCluster <- function(x) toolAggregate(dimSums(x, dim = 3), mapping, from = "cell", to = "cluster")
-  restLr <- forestLr[unique(cellCluster), years, ] - .toCluster(placedHr)[unique(cellCluster), , ]
-  aboveLr <- .toCluster(recoveringHr[, , agClasses])[unique(cellCluster), , ] -
-    readSource("MagpieFulldataGdx", subtype = "reconversionAg")[unique(cellCluster), years, ]
-  abnSecdLr <- .toCluster(abnSecdHr)[unique(cellCluster), , ]
-  shareLr <- pmin(pmax(pmin(restLr, aboveLr), 0) / replace(abnSecdLr, abnSecdLr <= 0, 1), 1)
-  movedHr <- abnSecdHr * setNames(toolAggregate(shareLr, mapping, from = "cluster", to = "cell")[getCells(landHr), , ],
-                                  NULL)
-  recoveringHr[, , agClasses] <- recoveringHr[, , agClasses] - movedHr
-  recoveringHr[, , "recon_forest"] <- recoveringHr[, , "recon_forest"] + dimSums(movedHr, dim = 3)
-  placedHr <- placedHr + dimSums(movedHr, dim = 3)
   if (fate) {
     .fate <- function(fateTypes, name) {
       x <- mbind(lapply(agClasses, function(class) setNames(.origins(originHr, fateTypes, originsOf[[class]]), class)))
       return(add_dimension(x, dim = 3.2, add = "fate", nm = name))
     }
-    forest <- .fate(c("youngsecdf", "secdforest"), "forest") -
-      add_dimension(movedHr, dim = 3.2, add = "fate", nm = "forest")
-    x <- mbind(forest, .fate("othernat", "nonforest"))
+    x <- mbind(.fate(c("youngsecdf", "secdforest"), "forest"), .fate("othernat", "nonforest"))
     toolExpectLessDiff(dimSums(x, dim = 3.2), recoveringHr[, , agClasses], 1e-6,
                        "Forest and non-forest cover classes 6 and 7")
     return(list(x = x, isocountries = FALSE, unit = "Mha", cache = FALSE,

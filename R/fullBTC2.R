@@ -11,7 +11,8 @@
 #'   \item \code{<projectName>-<scenario>-convyear-<model>-<runNr>.nc}: \code{Fraction}, the area of classes 4
 #'   to 11 by period of conversion. Area that a class gains in the grid cell in a time step gets the period of
 #'   that step (code of the last two digits of its start and end year, 2095 to 2100 = 9510); area it loses
-#'   leaves all periods in proportion. Area of the first year has no period;
+#'   leaves all periods in proportion. Area of the first year has no period. rehab_crop and rehab_grass get
+#'   the periods of their sum, split by their area;
 #'   \item \code{<projectName>-<scenario>-fate-aband-recon-<model>-<runNr>.nc}: classes 6 and 7 split into
 #'   \code{LC_area_share_forest} and \code{LC_area_share_nonforest} (\code{calcLandReportBtC2} with
 #'   \code{fate = TRUE}).
@@ -117,13 +118,17 @@ fullBTC2 <- function(rev = numeric_version("0"), projectName = "BTC2", model = "
                                                "(or 10-year, depending on IAM) period"),
                               dim = list(dimLon, dimLat, dimTime, .dimClass(ageClasses), dimConv), missval = NaN,
                               prec = "float", compression = 9)
+  # rehab_crop and rehab_grass share their periods, split by their area
+  rehabClasses <- c("rehab_crop", "rehab_grass")
+  ageGroups <- lapply(ageClasses, function(class) if (class %in% rehabClasses) rehabClasses else class)
   # one class at a time (the whole grid would take about 8 GB); single precision halves the file
   .fillFraction <- function(ncFile, v) {
     if (v$name == "pixel_area") {
       return(.fill(NULL)(ncFile, v))
     }
     for (k in seq_along(ageClasses)) {
-      area <- as.array(landHr[, , ageClasses[k]])[, , 1]
+      area <- as.array(dimSums(landHr[, , ageGroups[[k]]], dim = 3))[, , 1]
+      classShare <- as.array(landHr[, , ageClasses[k]])[, , 1] / replace(area, area <= 0, 1)
       untracked <- area[, 1]
       cohorts <- matrix(0, nrow(index), length(periods))
       frac <- array(0, c(nrow(index), length(years), length(periods)))
@@ -133,7 +138,7 @@ fullBTC2 <- function(rev = numeric_version("0"), projectName = "BTC2", model = "
         untracked <- untracked * keep
         cohorts <- cohorts * keep
         cohorts[, i - 1] <- cohorts[, i - 1] + pmax(area[, i] - before, 0)
-        frac[, i, ] <- pmax(cohorts, 0) / pixelArea
+        frac[, i, ] <- pmax(cohorts, 0) * classShare[, i] / pixelArea
       }
       ncdf4::ncvar_put(ncFile, v, .toGrid(frac, dim(frac)[2:3]), start = c(1, 1, 1, k, 1),
                        count = c(-1, -1, -1, 1, -1))

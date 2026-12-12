@@ -50,9 +50,8 @@ and to afforestation that is not a plantation take the area that entered first.
 
 Reconverted managed forest (recon_forest): secondary forest protected from harvest by the reconversion
 targets of the run (\code{p22_reconv_forest}), placed in the grid cells of each cluster in proportion to
-the secondary forest that is not recovering land; placed area is kept where the grid cell keeps it. Where
-that is short, the rest goes to secondary forest from cropland and pasture beyond the cluster's
-reconversion target of agricultural land.
+the secondary forest that is not recovering land; placed area is kept where the grid cell keeps it.
+Recovering cropland and pasture stay in their classes (6 and 7).
 
 Restoration of the optimisation (the lower bounds \code{p35_land_restoration}): in each cluster the bound
 as share of the transitions into the restored type in the optimisation stage; the transitions of each

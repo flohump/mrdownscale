@@ -35,7 +35,8 @@ the land of the cell where that is larger):
 \item \code{<projectName>-<scenario>-convyear-<model>-<runNr>.nc}: \code{Fraction}, the area of classes 4
 to 11 by period of conversion. Area that a class gains in the grid cell in a time step gets the period of
 that step (code of the last two digits of its start and end year, 2095 to 2100 = 9510); area it loses
-leaves all periods in proportion. Area of the first year has no period;
+leaves all periods in proportion. Area of the first year has no period. rehab_crop and rehab_grass get
+the periods of their sum, split by their area;
 \item \code{<projectName>-<scenario>-fate-aband-recon-<model>-<runNr>.nc}: classes 6 and 7 split into
 \code{LC_area_share_forest} and \code{LC_area_share_nonforest} (\code{calcLandReportBtC2} with
 \code{fate = TRUE}).
